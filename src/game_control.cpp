@@ -23,7 +23,7 @@ GameControl::GameControl(Display &display) : display(&display) {
 }
 
 void GameControl::handleAccelerometer(const std::string &data) {
-  const int speed = 2;
+  const int speed = 8; // Speed of the ball movement (2 is slow, 8 is fast)
   const double hys = 0.25; // Hysteresis threshold
   double x, y, z;
   bool outside;
@@ -54,7 +54,7 @@ void GameControl::handleAccelerometer(const std::string &data) {
       gameState.ball_y += speed; // Move down
     }
 
-    // Keep the 8x8 ball in the 128x32 screen
+    // Keep the 8x8 ball in the 128x32 screen (clamping the ball position to stay within the screen boundaries)
     gameState.ball_x = std::clamp(gameState.ball_x, 0, 120); // 128 - 8 = 120
     gameState.ball_y = std::clamp(gameState.ball_y, 0, 24);  // 32 - 8 = 24
 

@@ -9,8 +9,10 @@
 #include <unistd.h>
 
 Button::Button(std::string path_name, int gpio) : gpio(gpio) {
-  // Open the GPIO value file for reading
-  fd = open(path_name.c_str(), O_RDONLY);  if (fd < 0) // Error handling if the file cannot be opened
+    
+  // Open driver device file for reading button state
+  fd = open(path_name.c_str(), O_RDONLY);
+  if (fd < 0) // Error handling if the file cannot be opened
   {
     perror("open");
     exit(EXIT_FAILURE);
@@ -37,7 +39,7 @@ void Button::ButtonThread() {
       // Convert the character read from the file into an integer
       int value = buf[0] - '0';
 
-      // Create a message with make_unique and puplish with move
+      // Create a message with make_unique and publish with move
       auto msg = std::make_unique<Message>("btn", Message::encodeButtonData(gpio, value)); // Create a message with the value read from the GPIO value file
 
       // Publish the message using the Broker singleton instance

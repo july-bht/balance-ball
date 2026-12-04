@@ -1,1 +1,11 @@
 build/
+
+# Kernel module build files (driver/)
+driver/*.o
+driver/*.ko
+driver/*.mod
+driver/*.mod.c
+driver/.*.cmd
+driver/modules.order
+driver/Module.symvers
+driver/*.dtbo

@@ -1,0 +1,16 @@
+/* File: mygpio-dt.dts (Raspberry Pi 5) */
+/* Index 0 = GPIO26 (LED), index 1 = GPIO27 (button) */
+/dts-v1/;
+/plugin/;
+/ {
+    compatible = "brcm,bcm2712";
+    fragment@0 {
+        target-path = "/";
+        __overlay__ {
+            my-gpio-device {
+                compatible = "au-ece, my-gpio";
+                my-gpios = <&rp1_gpio 26 0>, <&rp1_gpio 27 0>;
+            };
+        };
+    };
+};

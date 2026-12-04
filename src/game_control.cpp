@@ -24,7 +24,7 @@ GameControl::GameControl(Display &display) : display(&display) {
 
 void GameControl::handleAccelerometer(const std::string &data) {
   const int speed = 8; // Speed of the ball movement (2 is slow, 8 is fast)
-  const double hys = 0.25; // Hysteresis threshold
+  const double hys = 0.1; // Hysteresis threshold
   double x, y, z;
   bool outside;
   GameState localGameState;

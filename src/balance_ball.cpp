@@ -28,6 +28,10 @@ int main(int argc, char *argv[]) {
   Broker::getInstance().subscribe("accl", gameCtrl);
   Broker::getInstance().subscribe("btn", gameCtrl);
 
+  // LED turns on when the ball hits the boundary
+  auto led = std::make_shared<Led>("/dev/mygpio-led");
+  Broker::getInstance().subscribe("boundary", led);
+
   auto logger = std::make_shared<Logger>();
   Broker::getInstance().subscribe("btn", logger);
 

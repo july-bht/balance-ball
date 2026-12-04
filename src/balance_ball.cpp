@@ -30,9 +30,12 @@ int main(int argc, char *argv[]) {
   auto logger = std::make_shared<Logger>();
   Broker::getInstance().subscribe("btn", logger);
 
+  // Create and add consumers to Broker accelerometer data
+  Broker::getInstance().subscribe("accl", logger);
+
   // Create Publishers
   Accelerometer accl("/dev/spidev0.0");
-  Button but27("/dev/my_gpio-btn", 27);
+  Button but27("/dev/mygpio-btn0", 27);
 
   // Start Publisher threads
   std::thread t1([&accl]() { accl.accelerometerThread(); });

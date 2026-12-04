@@ -135,9 +135,12 @@ Accelerometer::Accelerometer(std::string path_name)
     startAccel(); // Start the accelerometer
 
     // Debug: the BMI160 chip ID should be 0xd1
+   // Check that the BMI160 answers (chip ID 0xd1)
     readReg(BMI160_CHIP_ID_REG, 1);
-    std::cout << "Chip ID: 0x" << std::hex << buffer[0] << std::dec << std::endl;
-
+    if (buffer[0] != 0xd1) {
+        std::cerr << "BMI160 not found (chip ID 0x" << std::hex << buffer[0] << std::dec << ")\n";
+    }
+    
     isActive = true;
 }
 

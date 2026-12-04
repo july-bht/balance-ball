@@ -30,13 +30,13 @@ void Broker::publish(std::unique_ptr<Message> msg)
         }
 
         copiedSubscribers = it->second;
+    } // Mutex released before the consumers are called (a consumer may publish again)
 
-        for (auto& subscriberWeak : copiedSubscribers)
-        {
-            if (auto consumer = subscriberWeak.lock())
-                consumer->onMessage(*msg);
-        }
-    } 
+    for (auto& subscriberWeak : copiedSubscribers)
+    {
+        if (auto consumer = subscriberWeak.lock())
+            consumer->onMessage(*msg);
+    }
 
 }
 

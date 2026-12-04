@@ -1,62 +1,124 @@
-#include <thread>
-#include <iostream>
-#include "display.hpp"
-#include "bitmaps.hpp"
-#include "message.hpp"
-#include "broker.hpp"
 #include "game_control.hpp"
+#include "bitmaps.hpp"
+#include "broker.hpp"
+#include "display.hpp"
 #include "game_state.hpp"
+#include "message.hpp"
+#include <iostream>
+#include <thread>
 
+// Added includes
+#include <algorithm> // For std::clamp
+#include <cmath>     // For std::abs
+#include <mutex>     // For std::mutex and std::lock_guard
 
 static const int ballCenterPosX = 64;
 static const int ballCenterPosY = 16;
 
-GameControl::GameControl(Display& display) : display(&display) {
-    gameState.ball_x = ballCenterPosX;
-    gameState.ball_y = ballCenterPosY;
-    gameState.score = 0;
-    display.drawDisplay(gameState);
+GameControl::GameControl(Display &display) : display(&display) {
+  gameState.ball_x = ballCenterPosX;
+  gameState.ball_y = ballCenterPosY;
+  gameState.score = 0;
+  display.drawDisplay(gameState);
 }
 
-void GameControl::handleAccelerometer(const std::string& data) {
-    const int speed = 2;
-    double x, y, z;
+void GameControl::handleAccelerometer(const std::string &data) {
+  const int speed = 2;
+  const double hys = 0.25; // Hysteresis threshold
+  double x, y, z;
+  bool outside;
+  GameState localGameState;
 
-    /*
-     * TODO:
-     * Decode the message data
-     * Update gameState ball_x, ball_y according to accl values
-     * Update gameState.score according to accl values
-     * Draw display
-     * Activity 5: publish 'boundary' messsage if ball out of screen
-     */
+  // Decode the message data
+  Message::decodeAccelerometerData(data, &x, &y, &z);
+  {
+    // Lock gameState for thread safety
+    std::lock_guard<std::mutex> lock(gameStateMutex);
 
-}
+    // Accelerometer data:
+    // y > 0.25: ball_x -= speed (left)
+    // y < -0.25: ball_x += speed (right)
+    // x > 0.25: ball_y -= speed (up)
+    // x < -0.25: ball_y += speed (down)
+    // |x| < 0.25 and |y| < 0.25: no change (no score)
 
-void GameControl::handleButton(const std::string& data) {
-    int gpio, value;
-
-    Message::decodeButtonData(data, &gpio, &value);
-    if (value == 0) 
-    {
-        std::cout << "RESET" << std::endl;
-        /*
-         * TODO:
-         * Center ball
-         * Reset score
-         */
+    // Update ball position based on accelerometer data
+    if (y > hys) {
+      gameState.ball_x -= speed; // Move left
+    } else if (y < -hys) {
+      gameState.ball_x += speed; // Move right
     }
+    if (x > hys) {
+      gameState.ball_y -= speed; // Move up
+    } else if (x < -hys) {
+      gameState.ball_y += speed; // Move down
+    }
+
+    // Keep the 8x8 ball in the 128x32 screen
+    gameState.ball_x = std::clamp(gameState.ball_x, 0, 120); // 128 - 8 = 120
+    gameState.ball_y = std::clamp(gameState.ball_y, 0, 24);  // 32 - 8 = 24
+
+    // At the edge (outside the screen)
+    outside = gameState.ball_x <= 0 || gameState.ball_x >= 120 || gameState.ball_y <= 0 || gameState.ball_y >= 24;
+
+    // Update the score (only if the ball is not outside the screen and the accelerometer data exceeds hys)
+    if (!outside && (std::abs(x) > hys || std::abs(y) > hys)) {
+      gameState.score += (std::abs(x) + std::abs(y)) * 100; // Increase score based on accelerometer data
+    }
+
+    // Copy the updated game state into local variable
+    localGameState = gameState;
+  }
+  // Draw the display with the updated game state
+  display->drawDisplay(localGameState);
+
+  // Publish the boundary message after unlocking the mutex to avoid deadlocks
+  auto msg = std::make_unique<Message>("boundary", outside ? "1" : "0");
+  Broker::getInstance().publish(std::move(msg));
 }
 
-/*
-* TODO:
-* Create handler for 'boundary' messages
-* Subtract score by 1000 if the data value is "1"
-*/
+void GameControl::handleButton(const std::string &data) {
+  int gpio, value;          // Local variables to hold the decoded button data
+  GameState localGameState; // Local variable to hold the game state for display
 
+  Message::decodeButtonData(data, &gpio, &value);
+  if (value == 0) {
+    std::cout << "RESET" << std::endl;
+    {
+      // Lock gameState for thread safety
+      std::lock_guard<std::mutex> lock(gameStateMutex);
 
-void GameControl::onMessage(const Message& msg){
+      // Center the ball
+      gameState.ball_x = ballCenterPosX;
+      gameState.ball_y = ballCenterPosY;
 
-    if (msg.topic.compare("btn") == 0)
-        handleButton(msg.data);
+      // Reset the score
+      gameState.score = 0;
+
+      // Copy the updated game state for display
+      localGameState = gameState;
+    }
+    // Draw the display with the updated game state
+    display->drawDisplay(localGameState);
+  }
+}
+
+void GameControl::handleBoundary(const std::string &data) {
+  // Subtract score by 1000 if the data value is "1"
+  if (data.compare("1") == 0) {
+    std::lock_guard<std::mutex> lock(gameStateMutex);
+    gameState.score -= 1000;
+  }
+}
+
+void GameControl::onMessage(const Message &msg) {
+
+  // Handle messages based on their topic
+  if (msg.topic.compare("btn") == 0)
+    handleButton(msg.data);
+  else if (msg.topic.compare("accl") == 0)
+    handleAccelerometer(msg.data);
+  else if (msg.topic.compare("boundary") == 0) {
+    handleBoundary(msg.data);
+  }
 }

@@ -1,0 +1,27 @@
+/* File: mygpio-dt.dts */
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "brcm,bcm2711";
+
+    fragment@0 {
+        target-path = "/";
+
+        __overlay__ {
+            my-gpio-device {
+                compatible = "au-ece,my-gpio,mygpio";
+
+                my-gpios = <&gpio 22 0>,
+                           <&gpio 27 0>,
+                           <&gpio 5 0>,
+                           <&gpio 6 0>,
+                           <&gpio 12 0>,
+                           <&gpio 16 0>,
+                           <&gpio 26 0>,
+                           <&gpio 20 0>,
+                           <&gpio 21 0>;
+            };
+        };
+    };
+};

@@ -134,7 +134,6 @@ Accelerometer::Accelerometer(std::string path_name)
     initSPI(path_name); // Initialize the SPI bus with the given path name
     startAccel(); // Start the accelerometer
 
-    // Debug: the BMI160 chip ID should be 0xd1
    // Check that the BMI160 answers (chip ID 0xd1)
     readReg(BMI160_CHIP_ID_REG, 1);
     if (buffer[0] != 0xd1) {
@@ -154,7 +153,6 @@ Accelerometer::~Accelerometer()
 
 void Accelerometer::accelerometerThread()
 {
-    char buf[16];
     while (isActive)
     {
         std::this_thread::sleep_for(std::chrono::milliseconds(500));

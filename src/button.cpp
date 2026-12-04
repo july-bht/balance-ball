@@ -34,7 +34,7 @@ void Button::ButtonThread() {
 
     // Read the value from the GPIO value file
     char buf[4] = {0};                          // Buffer to hold the value read from the GPIO value file
-    if (pread(fd, buf, sizeof(buf) - 1, 0) > 0) // Turn the character read from the file into an integer
+    if (read(fd, buf, sizeof(buf) - 1) > 0) // Turn the character read from the file into an integer
     {
       // Convert the character read from the file into an integer
       int value = buf[0] - '0';

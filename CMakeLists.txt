@@ -18,7 +18,6 @@ add_executable(balance_ball
     src/button.cpp
     src/display.cpp
     src/I2Cdriver.cpp
-    src/SPIdriver.cpp
     src/game_control.cpp
     src/led.cpp # Added led.cpp to the build
     src/logger.cpp

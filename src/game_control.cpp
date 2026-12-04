@@ -23,8 +23,8 @@ GameControl::GameControl(Display &display) : display(&display) {
 }
 
 void GameControl::handleAccelerometer(const std::string &data) {
-  const int speed = 8; // Speed of the ball movement (2 is slow, 8 is fast)
-  const double hys = 0.1; // Hysteresis threshold
+  const int speed = 8; // Speed of the ball movement (2 = too is slow, 8 = fast)
+  const double hys = 0.2; // Hysteresis threshold
   double x, y, z;
   bool outside;
   GameState localGameState;
@@ -36,11 +36,11 @@ void GameControl::handleAccelerometer(const std::string &data) {
     std::lock_guard<std::mutex> lock(gameStateMutex);
 
     // Accelerometer data:
-    // y > 0.25: ball_x -= speed (left)
-    // y < -0.25: ball_x += speed (right)
-    // x > 0.25: ball_y -= speed (up)
-    // x < -0.25: ball_y += speed (down)
-    // |x| < 0.25 and |y| < 0.25: no change (no score)
+    // y > hys: ball_x -= speed (left)
+    // y < -hys: ball_x += speed (right)
+    // x > hys: ball_y -= speed (up)
+    // x < -hys: ball_y += speed (down)
+    // |x| < hys and |y| < hys: no change (no score)
 
     // Update ball position based on accelerometer data
     if (y > hys) {
@@ -103,11 +103,14 @@ void GameControl::handleButton(const std::string &data) {
   }
 }
 
+// Handle boundary message to decrease score if the ball is outside the screen
 void GameControl::handleBoundary(const std::string &data) {
   // Subtract score by 1000 if the data value is "1"
-  if (data.compare("1") == 0) {
-    std::lock_guard<std::mutex> lock(gameStateMutex);
-    gameState.score -= 1000;
+  if (data.compare("1") == 0) { // .compare returns 0 if the strings are equal
+
+    // Locking when modifying the games state
+    std::lock_guard<std::mutex> lock(gameStateMutex); 
+    gameState.score -= 1000; // Decrease score by 1000
   }
 }
 
